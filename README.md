@@ -50,6 +50,14 @@ For the catalog's `image` field, use the published repository
 digest of its OCI index. Consumers use that index to select their architecture
 and libc variant.
 
+## Addon verification
+
+Each addon's `inventory.yaml` lists its installed files and symlink targets by
+variant. CI checks the inventory and runs the addon's `test.sh` inside the
+built image. The project pins its verification bases in
+`.github/base-images.yaml`.
+[Image verification](.github/IMAGE-BUILDS.md#verify-an-addon)
+
 ## Inspect the published index
 
 This example uses the Codex image published from `main` under the `next` tag:
