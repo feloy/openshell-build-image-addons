@@ -55,7 +55,7 @@ works in a container. Each entry in `verification.baseImages` gives a
 digest-pinned `image` reference and its `libc`. Apply the addon to a listed base
 image and run `verification.commands` inside the resulting container. Each
 command is an array with the executable path followed by its arguments.
-`verification.inventory` points to the exact file list used by CI.
+`verification.inventory` points to `inventory.yaml`, the exact file list used by CI.
 
 For the catalog's `image` field, use the published repository
 `ghcr.io/openkaiden/openshell-build-image-addons-<name>` followed by `@` and the

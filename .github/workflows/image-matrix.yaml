@@ -131,7 +131,7 @@ jobs:
               while IFS= read -r path; do
                 case "$path" in
                   addons/*/*/Containerfile*|addons/*/*/install.sh|\
-                  addons/*/*/addon.yaml|addons/*/*/inventory.json)
+                  addons/*/*/addon.yaml|addons/*/*/inventory.yaml)
                     addon="${path#addons/*/}"
                     echo "${addon%%/*}"
                     ;;

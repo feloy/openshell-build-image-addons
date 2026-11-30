@@ -38,7 +38,7 @@ selection in [image-matrix.yaml](workflows/image-matrix.yaml).
 ## Verify an addon
 
 Before publishing a PR preview or a `main` build, the Linux jobs compare every
-addon variant with its checked-in `inventory.json`. Each path maps to `null` for
+addon variant with its checked-in `inventory.yaml`. Each path maps to `null` for
 a regular file or to a string for a symlink target. The `common` mapping applies
 to every variant. Entries in `variants` are keyed by architecture, with a libc
 suffix for libc-specific addons. Declare each path either in `common` or in the
@@ -67,8 +67,8 @@ diff before committing.
   export VARIANTS_JSON='[{"containerfile":"addons/devtools/github-cli/Containerfile"}]'
 
   .github/scripts/build-addon-index.sh
-  bash .github/scripts/verify-addon.sh inventory "${IMAGE_NAME}:next" > "$work/inventory.json"
-  mv "$work/inventory.json" addons/devtools/github-cli/inventory.json
+  bash .github/scripts/verify-addon.sh inventory "${IMAGE_NAME}:next" > "$work/inventory.yaml"
+  mv "$work/inventory.yaml" addons/devtools/github-cli/inventory.yaml
 )
 ```
 
@@ -110,7 +110,7 @@ env:
 
 Remove an entry to disable it, or add an entry to discover another variant.
 When the set of variants changes, update `verification.baseImages` and regenerate
-`inventory.json` for each affected addon.
+`inventory.yaml` for each affected addon.
 For each configured libc, discovery looks for
 `addons/<category>/<addon>/Containerfile.<libc>`.
 The default configuration builds these descriptors for a libc-specific addon:

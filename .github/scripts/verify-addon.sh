@@ -102,24 +102,24 @@ write_inventory() {
       {common: $common, variants: ($variants | map_values(with_entries(
         .key as $path | select($common | has($path) | not)
       )))}
-    '
+    ' | yq -p=json -o=yaml -P '.'
 }
 
 # Check each variant's files and symlink targets against the inventory.
 check_inventory() {
-  local checked_in=$1 variant issues
+  local inventory=$1 variant issues
   jq -e --slurpfile variants "$work/variants.json" '
     (.common | type == "object") and
     (.variants | keys == ($variants[0] | sort)) and
     (all(.variants[]; type == "object"))
-  ' "$checked_in" > /dev/null || fail "Inventory does not cover the variants in $index"
+  ' "$inventory" > /dev/null || fail "Inventory does not cover the variants in $index"
   issues=$(jq -r '
     .common as $common |
     .variants | to_entries[] as $variant |
     ($variant.value | keys[]) as $path |
     select($common | has($path)) |
     "\($variant.key): \($path)"
-  ' "$checked_in")
+  ' "$inventory")
   [[ -z $issues ]] || fail "Inventory paths listed in both common and a variant:"$'\n'"$issues"
   while IFS= read -r variant; do
     issues=$(jq -r --arg variant "$variant" --slurpfile actual "$work/$variant.files.json" '
@@ -132,7 +132,7 @@ check_inventory() {
         else empty end),
       (($actual | keys[]) as $path |
         select($expected | has($path) | not) | "unexpected file: \($path)")
-    ' "$checked_in")
+    ' "$inventory")
     [[ -z $issues ]] || fail "$variant inventory differs from the addon payload:"$'\n'"$issues"
   done < <(jq -r '.[]' "$work/variants.json")
 }
@@ -200,8 +200,8 @@ check_image() (
 verify() {
   local manifest=$1 inventory endpoint arch libc image variant
   yq -o=json '.' "$manifest" > "$work/manifest.json"
-  inventory=$(jq -er '.verification.inventory | select(. == "inventory.json")' "$work/manifest.json") ||
-    fail "Expected verification.inventory to reference inventory.json in $manifest"
+  inventory=$(jq -er '.verification.inventory | select(. == "inventory.yaml")' "$work/manifest.json") ||
+    fail "Expected verification.inventory to reference inventory.yaml in $manifest"
   jq -e '
     .verification |
     (.baseImages | length > 0 and all(.[];
@@ -209,7 +209,8 @@ verify() {
     (.commands | length > 0 and all(.[]; type == "array" and length > 0 and
       (.[0] | startswith("/")) and all(.[]; type == "string" and (contains("\u0000") | not))))
   ' "$work/manifest.json" > /dev/null || fail "Invalid verification images or commands in $manifest"
-  check_inventory "$(dirname "$manifest")/$inventory"
+  yq -o=json '.' "$(dirname "$manifest")/$inventory" > "$work/expected.json"
+  check_inventory "$work/expected.json"
   jq -en --slurpfile variants "$work/variants.json" --slurpfile manifest "$work/manifest.json" '
     ($variants[0] | map(split("-")[1:] | join("-")) | unique) as $available |
     ($manifest[0].verification.baseImages | map(.libc) | unique) as $tested |

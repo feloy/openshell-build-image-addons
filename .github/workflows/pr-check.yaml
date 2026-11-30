@@ -23,7 +23,7 @@ on:
       - 'addons/**/Containerfile*'
       - 'addons/**/install.sh'
       - 'addons/**/addon.yaml'
-      - 'addons/**/inventory.json'
+      - 'addons/**/inventory.yaml'
       - 'scripts/install-bun.sh'
       - 'scripts/build-acp.sh'
       - '.github/workflows/pr-check.yaml'
