@@ -51,60 +51,7 @@ jobs:
       - name: Discover Containerfiles
         id: matrix
         shell: bash
-        run: |
-          read -r -a libc_variants <<< "$LIBC_VARIANTS"
-          images='[]'
-          for addon_dir in addons/*/*/; do
-            [[ -d "$addon_dir" ]] || continue
-            addon_dir="${addon_dir%/}"
-            addon="${addon_dir##*/}"
-            variants='[]'
-            if [[ -f "${addon_dir}/Containerfile" ]]; then
-              for containerfile in "${addon_dir}"/Containerfile.*; do
-                if [[ -f "$containerfile" ]]; then
-                  echo "::error::${addon_dir} mixes a plain Containerfile with libc variants"
-                  exit 1
-                fi
-              done
-              variants=$(jq -cn --arg containerfile "${addon_dir}/Containerfile" \
-                '[{containerfile: $containerfile}]')
-            else
-              for libc in "${libc_variants[@]}"; do
-                containerfile="${addon_dir}/Containerfile.${libc}"
-                if [[ ! -f "$containerfile" ]]; then
-                  echo "::notice::Skipping ${addon_dir}/${libc}: no Containerfile"
-                  continue
-                fi
-                variants=$(jq -c \
-                  --arg libc "$libc" \
-                  --arg containerfile "$containerfile" \
-                  '. + [{libc: $libc, containerfile: $containerfile}]' \
-                  <<< "$variants")
-              done
-            fi
-            if [[ "$variants" == '[]' ]]; then
-              echo "::notice::Skipping ${addon_dir}: no supported Containerfiles"
-              continue
-            fi
-            if jq -e --arg suffix "$addon" 'any(.[]; .suffix == $suffix)' \
-              <<< "$images" >/dev/null; then
-              echo "::error::Duplicate addon name ${addon}: names must be unique across categories"
-              exit 1
-            fi
-            images=$(jq -c \
-              --arg suffix "$addon" \
-              --arg context . \
-              --arg directory "$addon_dir" \
-              --argjson variants "$variants" \
-              '. + [{suffix: $suffix, context: $context, directory: $directory, variants: $variants}]' \
-              <<< "$images")
-          done
-
-          if [[ "$images" == '[]' ]]; then
-            echo "::error::No supported image Containerfiles found"
-            exit 1
-          fi
-          echo "images=$images" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/image-matrix.sh discover
 
       - name: Select images
         id: select
@@ -114,45 +61,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: |
-          images="$IMAGES_JSON"
-          if [[ "$CHANGED_ONLY" == true ]]; then
-            if [[ -z "$BASE_SHA" ]] || ! git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null; then
-              echo "::notice::Base commit unavailable; selecting all images"
-              echo "images=$images" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            diff_range="$BASE_SHA..$HEAD_SHA"
-            if [[ "$EVENT_NAME" == pull_request ]]; then
-              diff_range="$BASE_SHA...$HEAD_SHA"
-            fi
-            changed_paths=$(git diff --name-only --no-renames "$diff_range" --)
-            addons=$(
-              while IFS= read -r path; do
-                case "$path" in
-                  addons/*/*/Containerfile*|addons/*/*/install.sh|\
-                  addons/*/*/addon.yaml|addons/*/*/inventory.yaml|addons/*/*/test.sh)
-                    addon="${path#addons/*/}"
-                    echo "${addon%%/*}"
-                    ;;
-                  scripts/install-bun.sh|scripts/build-acp.sh)
-                    printf '%s\n' claude codex
-                    ;;
-                  .github/workflows/pr-check.yaml|.github/workflows/next-build.yaml|\
-                  .github/workflows/image-matrix.yaml|\
-                  .github/workflows/oci-image.yaml|.github/scripts/build-addon-index.sh|\
-                  .github/scripts/verify-addon.sh|.github/base-images.yaml|\
-                  .containerignore|.dockerignore)
-                    echo '*'
-                    ;;
-                esac
-              done <<< "$changed_paths" | jq -Rsc 'split("\n") | map(select(length > 0)) | unique'
-            )
-            images=$(jq -c --argjson addons "$addons" \
-              '[.[] | select(.suffix as $name | $addons | index("*") or index($name))]' \
-              <<< "$images")
-          fi
-          echo "images=$images" >> "$GITHUB_OUTPUT"
+        run: bash .github/scripts/image-matrix.sh select
 
       - name: Resolve the latest stable image builder release
         if: ${{ steps.select.outputs.images != '[]' }}
