@@ -24,16 +24,62 @@ Pull requests build one OCI image index per addon, with `linux/amd64` and
 images for each configured libc. Addons that work with either libc have just one
 pair, without libc annotations.
 
-The `pull_request.paths` list in [pr-check.yaml](workflows/pr-check.yaml) triggers
-checks only for changes to addon Containerfiles, installers, shared helpers, build
-workflows, or context ignore files. Documentation-only changes do not trigger it.
-Within a matching PR, only addons with changed Containerfiles or installers are
-built. Changes to `scripts/install-bun.sh` or `scripts/build-acp.sh` select Claude
-and Codex; shared build workflow, build script, and ignore-file changes select all
-addons. Each selected addon builds its complete index, including all supported
-architectures and libc variants. Only repository file changes are considered.
-When adding a shared dependency, update both the trigger paths and the path
-selection in [image-matrix.yaml](workflows/image-matrix.yaml).
+A change to an addon's Containerfile, installer, `addon.yaml`, `inventory.yaml`,
+or `test.sh` selects that addon. Changes to `scripts/install-bun.sh`
+or `scripts/build-acp.sh` select Claude and Codex. Changes to
+`.github/base-images.yaml`, shared build or verification tooling, build
+workflows, or context ignore files select all addons. Each selected addon
+builds its complete index, including all supported architectures and libc
+variants. When adding a dependency, update the PR trigger paths and the
+shared path selection.
+[PR trigger paths](workflows/pr-check.yaml) · [Image selection](workflows/image-matrix.yaml)
+
+## Verify an addon
+
+Before publishing a PR preview or a `main` build, the Linux jobs compare every
+addon variant with its checked-in `inventory.yaml`. Each path maps to `null` for
+a regular file or to a string for a symlink target. The `common` mapping applies
+to every variant. Entries in `variants` are keyed by architecture, with a libc
+suffix for libc-specific addons. Declare each path either in `common` or in the
+applicable variants. Paths and symlink targets use UTF-8.
+
+The shared base image file pins UBI 10 for glibc and Alpine for musl. On
+`linux/amd64` and `linux/arm64`, CI uses the latest stable
+`openshell-build-image` to apply each addon to every compatible base. A
+libc-specific variant uses bases with the same libc. An architecture-only
+variant uses every configured base. Each variant must have a compatible base.
+[Shared base images](base-images.yaml)
+
+CI checks that the target filesystem contains the addon payload and preserves
+the other base entries. For directories in both the base and addon, the target
+may retain either source's ownership and permissions. CI mounts the addon's
+`test.sh` read-only and runs it with `/bin/sh` in a fresh target container
+with networking disabled. The script can set up fixtures and make assertions
+using POSIX shell syntax. A nonzero exit status or a three-minute timeout
+fails verification.
+
+To refresh an inventory after an intentional payload change, build the addon
+index with [build-addon-index.sh](scripts/build-addon-index.sh) on Linux. For
+example, use the following commands for GitHub CLI and review the inventory
+diff before committing.
+
+```bash
+(
+  set -e
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  run_id=${work##*/}
+  export IMAGE_NAME="localhost/addon-check-github-cli-${run_id,,}"
+  export BUILD_CONTEXT=.
+  export VARIANTS_JSON='[{"containerfile":"addons/devtools/github-cli/Containerfile"}]'
+
+  .github/scripts/build-addon-index.sh
+  bash .github/scripts/verify-addon.sh inventory "${IMAGE_NAME}:next" > "$work/inventory.yaml"
+  mv "$work/inventory.yaml" addons/devtools/github-cli/inventory.yaml
+)
+```
+
+## Publish verified images
 
 After a successful PR check, a separate workflow publishes the image artifacts to
 `ghcr.io/<owner>/<repository>-<addon>/pr:<head-sha>`, including every architecture
@@ -70,6 +116,8 @@ env:
 ```
 
 Remove an entry to disable it, or add an entry to discover another variant.
+When adding a libc variant, ensure the shared `.github/base-images.yaml` has
+a base for it. Regenerate `inventory.yaml` for each addon whose variants change.
 For each configured libc, discovery looks for
 `addons/<category>/<addon>/Containerfile.<libc>`.
 The default configuration builds these descriptors for a libc-specific addon:
@@ -103,10 +151,10 @@ single libc.
 The build context is the repository root, so each Containerfile can copy shared
 helpers from `scripts/` and its own installer from
 `addons/<category>/<addon>/`. For example, the Codex Containerfiles use
-`COPY addons/agents/codex/install.sh /tmp/install-agent.sh`. Add a directory with
-its Containerfiles and installer under any category to enable a new addon
-automatically in both workflows. Add an `addon.yaml` in the same directory so
-catalogs can discover it. [Addon catalog metadata](../README.md#addon-catalog-metadata)
+`COPY addons/agents/codex/install.sh /tmp/install-agent.sh`. For a new addon,
+place its Containerfiles, installer, and `addon.yaml` under a category. Add
+`test.sh` and check in the generated `inventory.yaml` beside it.
+[Catalog metadata](../README.md#addon-catalog-metadata) · [Inventory generation](#verify-an-addon)
 
 The presence of `Containerfile.<libc>` declares support for that libc. Variants
 without a Containerfile are skipped with a notice. Each addon builds
