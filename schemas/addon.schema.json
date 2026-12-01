@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Addon catalog metadata",
+  "description": "Catalog metadata from an addon's addon.yaml.",
+  "type": "object",
+  "required": ["apiVersion", "metadata"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "v1"
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["displayName", "description", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "displayName": {
+          "$ref": "#/$defs/nonBlankString",
+          "description": "Human-readable title shown in the catalog."
+        },
+        "description": {
+          "$ref": "#/$defs/nonBlankString",
+          "description": "Summary of what the addon provides."
+        },
+        "version": {
+          "$ref": "#/$defs/nonBlankString",
+          "description": "Upstream release of the addon's primary tool."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nonBlankString": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

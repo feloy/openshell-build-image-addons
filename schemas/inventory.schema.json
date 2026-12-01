@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Addon filesystem inventory",
+  "description": "Installed files and symlinks from an addon's inventory.yaml.",
+  "type": "object",
+  "required": ["common", "variants"],
+  "additionalProperties": false,
+  "properties": {
+    "common": {
+      "$ref": "#/$defs/files",
+      "description": "Files and symlinks shared by every variant."
+    },
+    "variants": {
+      "description": "Variant-specific entries keyed by architecture with an optional libc suffix.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^(amd64|arm64)(-[a-z0-9][a-z0-9._-]*)?$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/files"
+      }
+    }
+  },
+  "$defs": {
+    "files": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^/",
+        "minLength": 2
+      },
+      "additionalProperties": {
+        "description": "Null for a regular file or the literal target of a symlink.",
+        "type": ["null", "string"]
+      }
+    }
+  }
+}

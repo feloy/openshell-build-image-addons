@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Addon build recipe",
+  "description": "Containerfile generation settings from an addon's build.yaml.",
+  "type": "object",
+  "required": ["apiVersion", "builder"],
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "v1"
+    },
+    "builder": {
+      "$ref": "#/$defs/builderSettings",
+      "unevaluatedProperties": false,
+      "properties": {
+        "variants": {
+          "description": "Output libc variants and their overrides.",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "enum": ["glibc", "musl"]
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/builderSettings",
+            "unevaluatedProperties": false
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "not": {
+              "required": ["from"]
+            }
+          },
+          "then": {
+            "required": ["variants"],
+            "properties": {
+              "variants": {
+                "additionalProperties": {
+                  "required": ["from"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "final": {
+      "description": "Optional settings for the scratch stage after copying the builder rootfs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "instructions": {
+          "description": "Containerfile instructions emitted before the final environment.",
+          "type": "string"
+        },
+        "env": {
+          "$ref": "#/$defs/environment"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "builderSettings": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/nonBlankString",
+          "description": "Builder image name from catalog/images.yaml."
+        },
+        "packages": {
+          "description": "Packages installed by the builder image's package manager.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonBlankString"
+          }
+        },
+        "tools": {
+          "description": "Shared tool names from catalog/tools.yaml.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonBlankString"
+          }
+        },
+        "env": {
+          "$ref": "#/$defs/environment"
+        },
+        "install_args": {
+          "description": "Literal arguments passed to install.sh.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "instructions": {
+          "description": "Containerfile instructions emitted after the installer.",
+          "type": "string"
+        }
+      }
+    },
+    "environment": {
+      "description": "Environment variables mapped to literal string values.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "nonBlankString": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}
