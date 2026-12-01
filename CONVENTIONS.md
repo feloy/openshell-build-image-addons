@@ -102,7 +102,9 @@ directly, including versions and checksums. Omit variables whose values the
 installer selects for the target. The builder image and target libc are
 independent. Both pnpm variants download their binaries on Alpine.
 
-- Each builder image has a tag, a digest used for the build, and a package manager. [Image catalog](catalog/images.yaml)
+- Each image entry specifies a digest-pinned `image`, its `libc`, and its
+  `packageManager`. Comments above `image` record source tags where known.
+  [Image catalog](catalog/images.yaml)
 - The tool catalog specifies how to install shared tools. [Tool catalog](catalog/tools.yaml)
 
 ## Updating shared scripts

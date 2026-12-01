@@ -34,7 +34,7 @@ on:
       - '.github/scripts/build-addon-index.sh'
       - '.github/scripts/image-matrix.sh'
       - '.github/scripts/verify-addon.sh'
-      - '.github/base-images.yaml'
+      - 'catalog/images.yaml'
       - '.containerignore'
       - '.dockerignore'
 

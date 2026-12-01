@@ -32,7 +32,8 @@ setup() {
   verifier="$BATS_TEST_DIRNAME/../scripts/verify-addon.sh"
   index=localhost/addon:next
   addon_dir="$FIXTURE/addon"
-  base_images="$FIXTURE/base-images.yaml"
+  image_catalog="$FIXTURE/images.yaml"
+  base_names=(ubi10 alpine3)
   glibc_image=example.test/glibc@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
   musl_image=example.test/musl@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 }
@@ -99,21 +100,26 @@ variants:
 EOF
   printf '%s\n' '#!/bin/sh' 'exit 0' > "$addon_dir/test.sh"
   chmod 600 "$addon_dir/test.sh"
-  cat > "$base_images" <<EOF
-baseImages:
-  glibc:
-    image: $glibc_image
-    libc: glibc
-  musl:
-    image: $musl_image
-    libc: musl
+  cat > "$image_catalog" <<EOF
+ubi10:
+  image: $glibc_image
+  libc: glibc
+  packageManager: dnf
+alpine3:
+  image: $musl_image
+  libc: musl
+  packageManager: apk
+builder-only:
+  image: example.test/builder@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+  libc: glibc
+  packageManager: dnf
 EOF
 }
 
 # Invoke the check command with the fixture paths and forward Bats run options.
 run_check() {
-  run "$@" bash "$verifier" check "$index" "$addon_dir" "$base_images" \
-    "$FIXTURE/bin/builder" oci:/test/addon:pr
+  run "$@" bash "$verifier" check "$index" "$addon_dir" "$image_catalog" \
+    "$FIXTURE/bin/builder" oci:/test/addon:pr "${base_names[@]}"
 }
 
 # Exercise NUL-delimited scanning with spaces and a newline in the filename.
@@ -291,11 +297,11 @@ EOF
 # Replace the base image digest with a mutable tag to isolate digest validation.
 @test "check rejects a base image without a pinned digest" {
   prepare_check
-  yq -i '.baseImages.glibc.image = "example.test/glibc:latest"' "$base_images"
+  yq -i '.ubi10.image = "example.test/glibc:latest"' "$image_catalog"
 
   run_check -1
 
-  [[ $output == *"Invalid verification base images in $base_images"* ]]
+  [[ $output == *"Invalid verification base images (ubi10 alpine3) in $image_catalog"* ]]
 }
 
 @test "check rejects a missing addon test script before starting the registry" {
@@ -312,7 +318,7 @@ EOF
 # before starting the registry.
 @test "check rejects bases that do not cover the index libc variants" {
   prepare_check musl
-  yq -i 'del(.baseImages.musl)' "$base_images"
+  base_names=(ubi10)
 
   run_check -1
 
@@ -349,8 +355,8 @@ EOF
 }
 
 # Use architecture-only tags and restore the base's permissions on the shared
-# bin directory. Every base and architecture should pass with the base metadata.
-@test "check verifies an unannotated index on every base with shared base directory permissions" {
+# bin directory. Every selected base and architecture should pass with the base metadata.
+@test "check verifies an unannotated index on every selected base with shared base directory permissions" {
   prepare_check
   chmod 755 "$FIXTURE/"target-{amd64,arm64}/usr/bin
 

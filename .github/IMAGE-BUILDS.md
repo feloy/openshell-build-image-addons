@@ -27,7 +27,7 @@ pair, without libc annotations.
 A change to an addon's Containerfile, installer, `addon.yaml`, `inventory.yaml`,
 or `test.sh` selects that addon. Changes to `scripts/install-bun.sh`
 or `scripts/build-acp.sh` select Claude and Codex. Changes to
-`.github/base-images.yaml`, shared build or verification tooling, build
+`catalog/images.yaml`, shared build or verification tooling, build
 workflows, or context ignore files select all addons. Each selected addon
 builds its complete index, including all supported architectures and libc
 variants. When adding a dependency, update the PR trigger paths and the
@@ -43,12 +43,13 @@ to every variant. Entries in `variants` are keyed by architecture, with a libc
 suffix for libc-specific addons. Declare each path either in `common` or in the
 applicable variants. Paths and symlink targets use UTF-8.
 
-The shared base image file pins UBI 10 for glibc and Alpine for musl. On
-`linux/amd64` and `linux/arm64`, CI uses the latest stable
-`openshell-build-image` to apply each addon to every compatible base. A
-libc-specific variant uses bases with the same libc. An architecture-only
+The verification step selects `ubi10` and `alpine3` from the image catalog,
+which records their `libc` values as `glibc` and `musl`. On `linux/amd64` and
+`linux/arm64`, CI uses the latest stable `openshell-build-image` to apply each
+addon to every compatible base.
+A libc-specific variant uses bases with the same libc. An architecture-only
 variant uses every configured base. Each variant must have a compatible base.
-[Shared base images](base-images.yaml)
+[Verification workflow](workflows/oci-image.yaml) · [Shared image catalog](../catalog/images.yaml)
 
 CI checks that the target filesystem contains the addon payload and preserves
 the other base entries. For directories in both the base and addon, the target
@@ -116,8 +117,9 @@ env:
 ```
 
 Remove an entry to disable it, or add an entry to discover another variant.
-When adding a libc variant, ensure the shared `.github/base-images.yaml` has
-a base for it. Regenerate `inventory.yaml` for each addon whose variants change.
+When adding a libc variant, select a base with a matching `libc` from
+`catalog/images.yaml` in the verification step. Regenerate `inventory.yaml`
+for each addon whose variants change.
 For each configured libc, discovery looks for
 `addons/<category>/<addon>/Containerfile.<libc>`.
 The default configuration builds these descriptors for a libc-specific addon:

@@ -17,7 +17,7 @@
 
 apiVersion: v1
 builder:
-  from: alpine
+  from: alpine3
   env:
     GH_VERSION: "2.103.3"
   packages: [bash, ca-certificates, curl]

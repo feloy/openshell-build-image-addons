@@ -193,18 +193,21 @@ check_image() (
 
 # Validate the verification files and serve the exported OCI index to the builder.
 verify() {
-  local addon_dir=$1 base_images=$2 endpoint arch libc image variant
+  local addon_dir=$1 image_catalog=$2 endpoint arch libc image variant
+  shift 2
   local test_script="$addon_dir/test.sh"
   [[ -f $test_script && -r $test_script ]] || fail "Expected a readable addon test script at $test_script"
   # Relabel a temporary copy when Podman needs an SELinux label for the mount.
   cp -- "$test_script" "$work/test.sh"
   chmod 644 "$work/test.sh"
-  yq -o=json '.' "$base_images" > "$work/base-images.json"
-  jq -e '
-    .baseImages | type == "object" and length > 0 and all(.[]; type == "object" and
+  yq -o=json '.' "$image_catalog" | jq -e --args '
+    select(type == "object") as $catalog |
+    [$ARGS.positional[] | $catalog[.] | {image, libc}] |
+    select(length > 0 and all(.[];
       (.image | type == "string" and test("@sha256:[a-f0-9]{64}$")) and
-      (.libc | type == "string" and test("^[a-z0-9][a-z0-9._-]*$")))
-  ' "$work/base-images.json" >/dev/null || fail "Invalid verification base images in $base_images"
+      (.libc | type == "string" and test("^[a-z0-9][a-z0-9._-]*$"))
+    ))
+  ' -- "$@" > "$work/base-images.json" || fail "Invalid verification base images ($*) in $image_catalog"
   yq -o=json '.' "$addon_dir/inventory.yaml" > "$work/expected.json"
   check_inventory "$work/expected.json"
 
@@ -213,7 +216,7 @@ verify() {
     $variants[0] as $available |
     ($available == ["amd64", "arm64"]) as $unannotated |
     ($available | map(split("-")[1:] | join("-")) | unique) as $libcs |
-    [.baseImages[] as $base |
+    [.[] as $base |
       select($unannotated or ($libcs | index($base.libc) != null)) |
       ("amd64", "arm64") as $arch |
       (if $unannotated then $arch else $arch + "-" + $base.libc end) as $variant |
@@ -254,8 +257,8 @@ cleanup() {
 case ${1:-} in
   scan) scan_image "$2"; exit ;;
   inventory) [[ $# == 2 ]] || fail "Usage: $0 inventory INDEX" ;;
-  check) [[ $# == 6 ]] || fail "Usage: $0 check INDEX ADDON_DIR BASE_IMAGES_YAML BUILDER OCI_SOURCE" ;;
-  *) fail "Usage: $0 inventory INDEX | check INDEX ADDON_DIR BASE_IMAGES_YAML BUILDER OCI_SOURCE" ;;
+  check) [[ $# -ge 7 ]] || fail "Usage: $0 check INDEX ADDON_DIR IMAGE_CATALOG_YAML BUILDER OCI_SOURCE BASE_IMAGE [BASE_IMAGE ...]" ;;
+  *) fail "Usage: $0 inventory INDEX | check INDEX ADDON_DIR IMAGE_CATALOG_YAML BUILDER OCI_SOURCE BASE_IMAGE [BASE_IMAGE ...]" ;;
 esac
 
 index=$2
@@ -275,5 +278,5 @@ if [[ $1 == inventory ]]; then
 else
   builder=$5
   oci_source=$6
-  verify "$3" "$4"
+  verify "$3" "$4" "${@:7}"
 fi

@@ -17,7 +17,7 @@
 
 apiVersion: v1
 builder:
-  from: alpine
+  from: alpine3
   env:
     PNPM_VERSION: "12.21.0"
     PNPM_LICENSE_SHA256: "80a07635e0db9aa83758bf4c8d779a673d60c7e09ca315a91375af1a97abe0b0"

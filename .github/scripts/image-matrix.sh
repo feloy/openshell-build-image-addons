@@ -103,7 +103,7 @@ select_images() {
           .github/workflows/image-matrix.yaml|\
           .github/workflows/oci-image.yaml|.github/scripts/build-addon-index.sh|\
           .github/scripts/verify-addon.sh|.github/scripts/image-matrix.sh|\
-          .github/base-images.yaml|\
+          catalog/images.yaml|\
           .containerignore|.dockerignore)
             echo '*'
             ;;
