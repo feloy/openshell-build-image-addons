@@ -16,7 +16,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 bun:
-  instructions: |
-    COPY scripts/install-bun.sh /tmp/install-bun.sh
-    RUN bash /tmp/install-bun.sh
-    RUN if [ -f /etc/alpine-release ]; then chown -R 65532:65532 /tmp/.bun; fi
+  instructions:
+    - COPY scripts/install-bun.sh /tmp/install-bun.sh
+    - RUN bash /tmp/install-bun.sh
+    - RUN if [ -f /etc/alpine-release ]; then chown -R 65532:65532 /tmp/.bun; fi

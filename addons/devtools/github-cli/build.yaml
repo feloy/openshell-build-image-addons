@@ -16,11 +16,10 @@
 # SPDX-License-Identifier: Apache-2.0
 
 apiVersion: v1
-builder:
-  from: alpine3
-  env:
-    GH_VERSION: "2.103.3"
-  packages: [bash, ca-certificates, curl]
+from: alpine3
+env:
+  GH_VERSION: "2.103.3"
+packages: [bash, ca-certificates, curl]
 
 final:
   env:

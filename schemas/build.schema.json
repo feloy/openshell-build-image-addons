@@ -3,48 +3,24 @@
   "title": "Addon build recipe",
   "description": "Containerfile generation settings from an addon's build.yaml.",
   "type": "object",
-  "required": ["apiVersion", "builder"],
-  "additionalProperties": false,
+  "$ref": "#/$defs/builderSettings",
+  "required": ["apiVersion"],
+  "unevaluatedProperties": false,
   "properties": {
     "apiVersion": {
       "const": "v1"
     },
-    "builder": {
-      "$ref": "#/$defs/builderSettings",
-      "unevaluatedProperties": false,
-      "properties": {
-        "variants": {
-          "description": "Output libc variants and their overrides.",
-          "type": "object",
-          "minProperties": 1,
-          "propertyNames": {
-            "enum": ["glibc", "musl"]
-          },
-          "additionalProperties": {
-            "$ref": "#/$defs/builderSettings",
-            "unevaluatedProperties": false
-          }
-        }
+    "variants": {
+      "description": "Output libc variants and their overrides.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": ["glibc", "musl"]
       },
-      "allOf": [
-        {
-          "if": {
-            "not": {
-              "required": ["from"]
-            }
-          },
-          "then": {
-            "required": ["variants"],
-            "properties": {
-              "variants": {
-                "additionalProperties": {
-                  "required": ["from"]
-                }
-              }
-            }
-          }
-        }
-      ]
+      "additionalProperties": {
+        "$ref": "#/$defs/builderSettings",
+        "unevaluatedProperties": false
+      }
     },
     "final": {
       "description": "Optional settings for the scratch stage after copying the builder rootfs.",
@@ -53,7 +29,7 @@
       "properties": {
         "instructions": {
           "description": "Containerfile instructions emitted before the final environment.",
-          "type": "string"
+          "$ref": "#/$defs/instructions"
         },
         "env": {
           "$ref": "#/$defs/environment"
@@ -61,6 +37,26 @@
       }
     }
   },
+  "allOf": [
+    {
+      "$comment": "Ajv 8.20 rejects valid root properties when this conditional is a sibling of $ref.",
+      "if": {
+        "not": {
+          "required": ["from"]
+        }
+      },
+      "then": {
+        "required": ["variants"],
+        "properties": {
+          "variants": {
+            "additionalProperties": {
+              "required": ["from"]
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "builderSettings": {
       "type": "object",
@@ -95,8 +91,15 @@
         },
         "instructions": {
           "description": "Containerfile instructions emitted after the installer.",
-          "type": "string"
+          "$ref": "#/$defs/instructions"
         }
+      }
+    },
+    "instructions": {
+      "description": "Ordered Containerfile instructions, one per item.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
       }
     },
     "environment": {

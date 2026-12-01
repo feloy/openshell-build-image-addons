@@ -27,7 +27,12 @@ The sibling `addon.yaml` provides catalog metadata. These conventions specify
 how to generate Containerfiles from the recipe. The repository root is the
 build context for every `COPY`.
 
+Write `instructions` as an ordered list with one Containerfile instruction per
+item. Keep continuation lines for an instruction in the same item.
+
 ## Builder
+
+Builder settings are top-level fields in `build.yaml`.
 
 1. The CLI emits the catalog image selected by `from` as the stage named
    `builder`. It emits the builder's `env` entries as Containerfile `ENV`
@@ -41,7 +46,7 @@ build context for every `COPY`.
    under `/tmp/rootfs/`. By default it receives zero arguments. Each string in
    `install_args` supplies one literal argument. For example, pnpm's musl
    variant sets `install_args: [musl]`.
-4. After the installer, the CLI emits the common `builder.instructions`, then
+4. After the installer, the CLI emits the top-level `instructions`, then
    the selected variant's `instructions`. Claude and Codex use the common
    instructions to copy and run the shared ACP build script. Each addon sets
    `ACP_OUTPUT` to the name of its adapter. An addon
@@ -71,8 +76,8 @@ generating a Containerfile and reports the missing or invalid field.
 
 The catalog reads these fields directly from each `addon.yaml`, the source of
 truth for addon metadata. The catalog and the CLI derive `name` and `category`
-from the manifest's path under `addons/<category>/<addon>/`. The CLI reads
-`builder` and `final` from the sibling `build.yaml` to generate Containerfiles.
+from the manifest's path under `addons/<category>/<addon>/`. The CLI reads the
+sibling `build.yaml` to generate Containerfiles.
 
 The CLI copies the catalog metadata, `name`, and `category` into the following
 labels at the end of the final stage for every architecture and libc variant.
@@ -86,16 +91,16 @@ labels at the end of the final stage for every architecture and libc variant.
 | `category` | `<category>` directory | `ai.openkaiden.addon.category` |
 
 When changing an addon's release, update `metadata.version` alongside the
-version in `builder.env` and the installer default. For Node 24, update it
-alongside the builder image pins and the license URL and checksum.
+version in the recipe's top-level `env` and the installer default. For Node 24,
+update it alongside the builder image pins and the license URL and checksum.
 
 The catalog constructs the `image` field from the registry repository
 followed by `@` and the digest of the whole published index.
 
 ## Variants and catalogs
 
-Omit `builder.variants` for one libc-independent recipe. Otherwise each key in
-`builder.variants` names an output libc. A variant can override `from`,
+Omit `variants` for one libc-independent recipe. Otherwise each key in
+`variants` names an output libc. A variant can override `from`,
 `packages`, `tools`, or `install_args`. Its `env` entries extend or override
 common entries by name. Every `env` entry supplies a literal string value
 directly, including versions and checksums. Omit variables whose values the
@@ -105,7 +110,7 @@ independent. Both pnpm variants download their binaries on Alpine.
 - Each image entry specifies a digest-pinned `image`, its `libc`, and its
   `packageManager`. Comments above `image` record source tags where known.
   [Image catalog](catalog/images.yaml)
-- The tool catalog specifies how to install shared tools. [Tool catalog](catalog/tools.yaml)
+- The tool catalog lists the `instructions` to install each shared tool. [Tool catalog](catalog/tools.yaml)
 
 ## Updating shared scripts
 

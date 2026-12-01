@@ -16,26 +16,25 @@
 # SPDX-License-Identifier: Apache-2.0
 
 apiVersion: v1
-builder:
-  from: alpine3
-  env:
-    GIT_VERSION: "2.56.1"
-    GIT_SHA256: "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
-  packages:
-    - bash
-    - build-base
-    - ca-certificates
-    - curl
-    - expat-dev
-    - expat-static
-    - linux-headers
-    - nghttp2-dev
-    - nghttp2-static
-    - openssl-dev
-    - openssl-libs-static
-    - xz
-    - zlib-dev
-    - zlib-static
+from: alpine3
+env:
+  GIT_VERSION: "2.56.1"
+  GIT_SHA256: "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+packages:
+  - bash
+  - build-base
+  - ca-certificates
+  - curl
+  - expat-dev
+  - expat-static
+  - linux-headers
+  - nghttp2-dev
+  - nghttp2-static
+  - openssl-dev
+  - openssl-libs-static
+  - xz
+  - zlib-dev
+  - zlib-static
 
 final:
   env:

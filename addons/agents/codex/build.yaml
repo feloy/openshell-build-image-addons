@@ -16,28 +16,28 @@
 # SPDX-License-Identifier: Apache-2.0
 
 apiVersion: v1
-builder:
-  variants:
-    glibc:
-      from: hummingbird-core-runtime
-      packages: [gawk, git, gzip, tar, unzip]
-    musl:
-      from: alpine3
-      packages: [bash, ca-certificates, curl, git, libgcc, libstdc++, ripgrep, unzip]
-      instructions: |
+variants:
+  glibc:
+    from: hummingbird-core-runtime
+    packages: [gawk, git, gzip, tar, unzip]
+  musl:
+    from: alpine3
+    packages: [bash, ca-certificates, curl, git, libgcc, libstdc++, ripgrep, unzip]
+    instructions:
+      - |-
         RUN set -eux; \
             cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
-  env:
-    # The ACP adapter requires a compatible Codex version.
-    CODEX_VERSION: "0.159.3"
-    ACP_OUTPUT: "codex-acp"
+env:
+  # The ACP adapter requires a compatible Codex version.
+  CODEX_VERSION: "0.159.3"
+  ACP_OUTPUT: "codex-acp"
 
-  tools: [bun]
+tools: [bun]
 
-  instructions: |
-    COPY scripts/build-acp.sh /tmp/build-acp.sh
-    RUN HOME=/tmp bash /tmp/build-acp.sh
+instructions:
+  - COPY scripts/build-acp.sh /tmp/build-acp.sh
+  - RUN HOME=/tmp bash /tmp/build-acp.sh
 
 final:
   env:
