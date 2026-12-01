@@ -32,7 +32,7 @@ workflows, or context ignore files select all addons. Each selected addon
 builds its complete index, including all supported architectures and libc
 variants. When adding a dependency, update the PR trigger paths and the
 shared path selection.
-[PR trigger paths](workflows/pr-check.yaml) · [Image selection](workflows/image-matrix.yaml)
+[PR trigger paths](workflows/pr-check.yaml) · [Image selection](scripts/image-matrix.sh)
 
 ## Verify an addon
 
