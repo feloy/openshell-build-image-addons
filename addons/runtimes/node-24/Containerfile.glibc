@@ -15,18 +15,19 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# docker.io/library/node:24.22.3-bookworm-slim
+# Generated from addons/runtimes/node-24/build.yaml.
+
 FROM docker.io/library/node@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS builder
+ENV ADDON_VERSION="24.22.3"
 
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends patchelf && rm -rf /var/lib/apt/lists/*
 
 USER 65532
-COPY addons/runtimes/node-24/install.sh /tmp/install-node.sh
-RUN sh /tmp/install-node.sh
-
-# Prefer the base's runtime libraries, with private fallbacks for minimal bases.
-# Scope this search path to Node so other executables keep their own libraries.
+COPY --chmod=0755 ["addons/runtimes/node-24/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh"]
+ADD --chmod=0644 --checksum=sha256:5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace \
+    https://raw.githubusercontent.com/nodejs/node/v${ADDON_VERSION}/LICENSE /tmp/rootfs/usr/local/share/licenses/node/LICENSE
 RUN cp -L /usr/lib/*-linux-gnu/libstdc++.so.6 \
           /usr/lib/*-linux-gnu/libgcc_s.so.1 /tmp/rootfs/usr/local/lib/node-24/ && \
     patchelf --set-rpath "/lib64:/usr/lib64:/lib/$(uname -m)-linux-gnu:/usr/lib/$(uname -m)-linux-gnu:/lib:/usr/lib:\$ORIGIN/../lib/node-24" \
@@ -34,6 +35,9 @@ RUN cp -L /usr/lib/*-linux-gnu/libstdc++.so.6 \
 
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-ADD --chmod=0644 --checksum=sha256:5888dbb9a1d2b18f2c3e6c5f6af1b39de658372b402a0577b002777f14c62ace \
-    https://raw.githubusercontent.com/nodejs/node/v24.22.3/LICENSE /usr/local/share/licenses/node/LICENSE
-ENV PATH=/usr/local/bin
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="Node.js 24"
+LABEL org.opencontainers.image.description="Node.js 24 runtime with npm, npx, Corepack and headers for native modules."
+LABEL org.opencontainers.image.version="24.22.3"
+LABEL ai.openkaiden.addon.name="node-24"
+LABEL ai.openkaiden.addon.category="runtimes"

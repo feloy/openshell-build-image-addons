@@ -18,13 +18,11 @@
 
 set -euo pipefail
 
-# Configure the Codex release below.
-# CODEX_VERSION must stay in the range accepted by @openai/codex in the ACP adapter.
-readonly DEFAULT_CODEX_VERSION="0.159.3"
+# Configure the Codex installer URL below.
 readonly CODEX_INSTALL_URL="https://chatgpt.com/codex/install.sh"
 
 # Nothing else to configure below this line.
-codex_version="${CODEX_VERSION:-${DEFAULT_CODEX_VERSION}}"
+codex_version="${ADDON_VERSION:?Set ADDON_VERSION from addon.yaml}"
 export HOME=/tmp
 
 mkdir -p /tmp/rootfs/usr/local/bin /tmp/rootfs/usr/local/lib

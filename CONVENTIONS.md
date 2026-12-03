@@ -19,8 +19,19 @@ SPDX-License-Identifier: Apache-2.0
 
 # Addon build conventions
 
-**Request for comments (RFC) for issue #16.** CI currently builds the checked-in
-Containerfiles.
+Generate Containerfiles with the Rust CLI from the repository root.
+
+```sh
+cargo run --locked --manifest-path tools/containerfile-gen/Cargo.toml -- \
+  --output-dir .
+git diff -- 'addons/*/*/Containerfile*'
+```
+
+The CLI writes addon-relative paths under the output directory. Use
+`--addon agents/codex` to render one addon's variants, or `--repo-root <path>`
+to point the CLI at a checkout from another directory. Review the generated
+diff and check in the Containerfiles for CI. Use the repository root as the
+build context.
 
 Each `addons/<category>/<addon>/build.yaml` defines the addon's build recipe.
 The sibling `addon.yaml` provides catalog metadata. These conventions specify
@@ -35,22 +46,25 @@ item. Keep continuation lines for an instruction in the same item.
 Builder settings are top-level fields in `build.yaml`.
 
 1. The CLI emits the catalog image selected by `from` as the stage named
-   `builder`. It emits the builder's `env` entries as Containerfile `ENV`
-   instructions, switches to root, and installs the packages listed inline in
-   the addon's `packages` field using the image's package manager. Each selected
-   tool contributes its `env` values to the builder before its install steps.
+   `builder`. It emits the builder's `env` entries as Containerfile
+   `ENV` instructions and sets `ADDON_VERSION` from
+   `addon.yaml`'s `metadata.version`. It switches to root and uses the image's
+   package manager to install the addon's `packages`. Each selected tool
+   contributes its `env` values to the builder before its install steps.
 2. The CLI switches to `USER 65532` for the addon's build steps.
 3. When the addon directory contains `install.sh`, the CLI copies it to
    `/tmp/install.sh` with mode `0755` and runs it once per build as UID 65532.
-   The shebang selects the interpreter. The installer writes the files to ship
-   under `/tmp/rootfs/`. By default it receives zero arguments. Each string in
+   The shebang selects the interpreter. The installer uses `ADDON_VERSION`
+   for the primary release and writes the files to ship under `/tmp/rootfs/`.
+   By default it receives zero arguments. Each string in
    `install_args` supplies one literal argument. For example, pnpm's musl
    variant sets `install_args: [musl]`.
 4. After the installer, the CLI emits the top-level `extraSteps`, then
    the selected variant's `extraSteps`. Claude and Codex use the common
-   steps to copy and run the shared ACP build script. Each addon sets
-   `ACP_OUTPUT` to the name of its adapter. An addon without an installer can
-   populate `/tmp/rootfs/` directly in its `extraSteps`.
+   steps to copy and run the shared ACP build script, which supplies the
+   adapter version and commit pin. Each addon sets `ACP_OUTPUT` to the name
+   of its adapter. An addon without an installer can populate `/tmp/rootfs/`
+   directly in its `extraSteps`.
 
 ## Runtime image
 
@@ -61,9 +75,8 @@ FROM scratch
 COPY --from=builder /tmp/rootfs/ /
 ```
 
-It then emits `runtime.extraSteps` followed by `runtime.env`. Node 24 uses an
-`ADD` in this stage to include its license. The builder's UID and environment
-are scoped to the builder stage.
+It then emits `runtime.extraSteps` followed by `runtime.env`. The builder's
+UID and environment are scoped to the builder stage.
 
 ## Catalog metadata
 
@@ -90,9 +103,10 @@ labels at the end of the final stage for every architecture and libc variant.
 | `name` | `<addon>` directory | `ai.openkaiden.addon.name` |
 | `category` | `<category>` directory | `ai.openkaiden.addon.category` |
 
-When changing an addon's release, update `metadata.version` alongside the
-version in the recipe's top-level `env` and the installer default. For Node 24,
-update it alongside the builder image pins and the license URL and checksum.
+When changing an addon's release, update `metadata.version` and the associated
+artifact checksums, then regenerate the Containerfiles. For Node 24, also
+update the builder image digests. The installer checks the Node version in
+the builder image, and the builder fetches the license for that release.
 
 The catalog constructs the `image` field from the registry repository
 followed by `@` and the digest of the whole published index.
@@ -102,10 +116,10 @@ followed by `@` and the digest of the whole published index.
 Omit `variants` for one libc-independent recipe. Otherwise each key in
 `variants` names an output libc. A variant can override `from`,
 `packages`, `tools`, or `install_args`. Its `env` entries extend or override
-common entries by name. Every `env` entry supplies a literal string value
-directly, including versions and checksums. Omit variables whose values the
-installer selects for the target. The builder image and target libc are
-independent. Both pnpm variants download their binaries on Alpine.
+common entries by name. Each entry holds a literal string. Pin each
+artifact checksum once, in the recipe or in the installer that checks it.
+The builder image and target libc are independent. Both pnpm variants
+download their binaries on Alpine.
 
 - Each image entry specifies a digest-pinned `image`, its `libc`, and its
   `packageManager`. Comments above `image` record source tags where known.

@@ -42,8 +42,10 @@ fields.
 | `description` | Short description of what the addon provides. |
 | `version` | Upstream release of the primary tool packaged by the addon. |
 
-`addon.yaml` is the source of truth for these fields. The Containerfiles and
-installers define how to build the image. See the [Codex metadata](addons/agents/codex/addon.yaml).
+`addon.yaml` is the source of truth for these fields. The Rust CLI generates
+Containerfiles from each addon's `build.yaml` recipe and supplies
+`metadata.version` to the installer as `ADDON_VERSION`.
+[Codex metadata](addons/agents/codex/addon.yaml) · [Generate Containerfiles](CONVENTIONS.md)
 
 For the catalog's `image` field, use the published repository
 `ghcr.io/openkaiden/openshell-build-image-addons-<name>` followed by `@` and the

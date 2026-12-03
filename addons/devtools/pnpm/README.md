@@ -71,12 +71,11 @@ installs, project scripts, `pnpm exec`, and `pnpx`, as root and UID 65532. The
 bundled node-gyp compiled a native module that loaded successfully with the
 Node.js 24 addon on all four variants.
 
-To update pnpm, change the default version and all four archive checksums in
-[install.sh](install.sh) together. Update the license checksum if its text changes.
-Build arguments can override `PNPM_VERSION`, `PNPM_SHA256`, and
-`PNPM_LICENSE_SHA256`. A version override requires the chosen target archive's
-checksum; the pinned license checksum is reused unless explicitly overridden.
-Both downloads must pass checksum verification before extraction and packaging.
+To update pnpm, set `metadata.version` in `addon.yaml` and update all four
+archive checksums in `install.sh`. Update the license checksum if its text
+changes, then regenerate the Containerfiles. Both downloads must pass
+checksum verification before extraction and packaging.
+[Addon metadata](addon.yaml) · [Installer](install.sh)
 
 See [image builds](../../../.github/IMAGE-BUILDS.md) for the build and publishing
 workflows.

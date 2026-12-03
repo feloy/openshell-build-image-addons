@@ -15,22 +15,25 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Build against musl so the static binaries work with either libc.
-# docker.io/library/alpine:3.24.2
+# Generated from addons/devtools/git/build.yaml.
+
 FROM docker.io/library/alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 AS builder
-ARG GIT_VERSION=""
-ARG GIT_SHA256=""
+ENV ADDON_VERSION="2.56.1"
+ENV GIT_SHA256="f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
 
 USER root
-RUN apk add --no-cache bash build-base ca-certificates curl expat-dev expat-static \
-    linux-headers nghttp2-dev nghttp2-static openssl-dev openssl-libs-static \
-    xz zlib-dev zlib-static
+RUN apk add --no-cache bash build-base ca-certificates curl expat-dev expat-static linux-headers nghttp2-dev nghttp2-static openssl-dev openssl-libs-static xz zlib-dev zlib-static
 
 USER 65532
-COPY addons/devtools/git/install.sh /tmp/install-git.sh
-RUN bash /tmp/install-git.sh
+COPY --chmod=0755 ["addons/devtools/git/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh"]
 
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-ENV PATH=/usr/local/bin
-ENV GIT_SSL_CAINFO=/usr/local/share/git/ca-certificates.crt
+ENV GIT_SSL_CAINFO="/usr/local/share/git/ca-certificates.crt"
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="Git"
+LABEL org.opencontainers.image.description="Statically linked Git with HTTPS support and a bundled CA certificate bundle; works on glibc and musl bases."
+LABEL org.opencontainers.image.version="2.56.1"
+LABEL ai.openkaiden.addon.name="git"
+LABEL ai.openkaiden.addon.category="devtools"

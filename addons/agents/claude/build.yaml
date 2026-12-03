@@ -30,7 +30,6 @@ variants:
             cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
 env:
-  CLAUDE_CODE_VERSION: "2.1.286"
   ACP_OUTPUT: "claude-agent-acp"
 
 tools: [bun]
