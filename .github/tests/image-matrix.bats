@@ -159,6 +159,15 @@ EOF
   [[ $(< "$GITHUB_OUTPUT") == "images=$IMAGES_JSON" ]]
 }
 
+@test "select treats a change to the image catalog as a shared change" {
+  prepare_selection
+  commit_paths catalog/images.yaml
+
+  run -0 bash "$matrix" select
+
+  [[ $(< "$GITHUB_OUTPUT") == "images=$IMAGES_JSON" ]]
+}
+
 @test "select returns an empty matrix for unrelated changes" {
   prepare_selection
   commit_paths README.md

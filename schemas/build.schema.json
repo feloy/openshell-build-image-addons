@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Addon build recipe",
+  "description": "Containerfile generation settings from an addon's build.yaml.",
+  "type": "object",
+  "$ref": "#/$defs/builderSettings",
+  "required": ["apiVersion"],
+  "unevaluatedProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "v1"
+    },
+    "variants": {
+      "description": "Output libc variants and their overrides.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "enum": ["glibc", "musl"]
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/builderSettings",
+        "unevaluatedProperties": false
+      }
+    },
+    "runtime": {
+      "description": "Optional settings for the scratch stage after copying the builder rootfs.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extraSteps": {
+          "description": "Containerfile instructions emitted before the runtime environment.",
+          "$ref": "#/$defs/extraSteps"
+        },
+        "env": {
+          "$ref": "#/$defs/environment"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Ajv 8.20 rejects valid root properties when this conditional is a sibling of $ref.",
+      "if": {
+        "not": {
+          "required": ["from"]
+        }
+      },
+      "then": {
+        "required": ["variants"],
+        "properties": {
+          "variants": {
+            "additionalProperties": {
+              "required": ["from"]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "builderSettings": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/nonBlankString",
+          "description": "Builder image name from catalog/images.yaml."
+        },
+        "packages": {
+          "description": "Packages installed by the builder image's package manager.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonBlankString"
+          }
+        },
+        "tools": {
+          "description": "Shared tool names from catalog/tools.yaml.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/nonBlankString"
+          }
+        },
+        "env": {
+          "$ref": "#/$defs/environment"
+        },
+        "install_args": {
+          "description": "Literal arguments passed to install.sh.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "extraSteps": {
+          "description": "Containerfile instructions emitted after the installer.",
+          "$ref": "#/$defs/extraSteps"
+        }
+      }
+    },
+    "extraSteps": {
+      "description": "Ordered Containerfile instructions, one per item.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nonBlankString"
+      }
+    },
+    "environment": {
+      "description": "Environment variables mapped to literal string values.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "nonBlankString": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  }
+}

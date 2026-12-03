@@ -54,9 +54,8 @@ and libc variant.
 
 Each addon's `inventory.yaml` lists its installed files and symlink targets by
 variant. CI checks the inventory and runs the addon's `test.sh` inside the
-built image. The project pins its verification bases in
-`.github/base-images.yaml`.
-[Image verification](.github/IMAGE-BUILDS.md#verify-an-addon)
+built image. The project pins its verification bases in `catalog/images.yaml`.
+[Image verification](.github/IMAGE-BUILDS.md#verify-an-addon) · [Shared image catalog](catalog/images.yaml)
 
 ## Inspect the published index
 

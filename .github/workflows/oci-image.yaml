@@ -108,8 +108,8 @@ jobs:
           IMAGE: ${{ steps.build-image.outputs.image }}
           ADDON_DIR: ${{ inputs.addon-directory }}
         run: |
-          bash .github/scripts/verify-addon.sh check "$IMAGE" "$ADDON_DIR" .github/base-images.yaml \
-            "${RUNNER_TEMP}/openshell-build-image" "oci:${RUNNER_TEMP}/addon-image:pr"
+          bash .github/scripts/verify-addon.sh check "$IMAGE" "$ADDON_DIR" catalog/images.yaml \
+            "${RUNNER_TEMP}/openshell-build-image" "oci:${RUNNER_TEMP}/addon-image:pr" ubi10 alpine3
 
       - name: Upload PR image
         if: ${{ github.event_name == 'pull_request' }}
