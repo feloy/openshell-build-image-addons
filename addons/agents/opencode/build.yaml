@@ -24,10 +24,7 @@ variants:
     from: alpine3
     packages: [bash, ca-certificates, curl, libgcc, libstdc++]
     instructions:
-      - |-
-        RUN set -eux; \
-            mkdir -p /tmp/rootfs/usr/local/lib; \
-            cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
+      - RUN mkdir -p /tmp/rootfs/usr/local/lib && cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
 env:
   OPENCODE_VERSION: "2.2.5"

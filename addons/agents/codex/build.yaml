@@ -24,9 +24,7 @@ variants:
     from: alpine3
     packages: [bash, ca-certificates, curl, git, libgcc, libstdc++, ripgrep, unzip]
     instructions:
-      - |-
-        RUN set -eux; \
-            cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
+      - RUN cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
 env:
   # The ACP adapter requires a compatible Codex version.
