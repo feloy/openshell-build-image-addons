@@ -15,29 +15,30 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# registry.access.redhat.com/hi/core-runtime:latest-builder
+# Generated from addons/agents/claude/build.yaml.
+
 FROM registry.access.redhat.com/hi/core-runtime@sha256:9e64e6716489071ad17be6f3b58f2cb3ac47763e1e4cf9cde01b1f44497bd82a AS builder
-ARG CLAUDE_CODE_VERSION=""
-ARG CLAUDE_AGENT_ACP_VERSION=""
-ARG CLAUDE_AGENT_ACP_SHA=""
+ENV ACP_OUTPUT="claude-agent-acp"
+ENV ADDON_VERSION="2.1.286"
 
 USER root
 RUN dnf install -y git unzip && dnf clean all
 COPY scripts/install-bun.sh /tmp/install-bun.sh
 RUN bash /tmp/install-bun.sh
+RUN if [ -f /etc/alpine-release ]; then chown -R 65532:65532 /tmp/.bun; fi
 
 USER 65532
-COPY addons/agents/claude/install.sh /tmp/install-agent.sh
-RUN bash /tmp/install-agent.sh
-
+COPY --chmod=0755 ["addons/agents/claude/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh"]
 COPY scripts/build-acp.sh /tmp/build-acp.sh
-ENV ACP_OUTPUT="claude-agent-acp"
-RUN HOME=/tmp ACP_VERSION="${CLAUDE_AGENT_ACP_VERSION}" ACP_SHA="${CLAUDE_AGENT_ACP_SHA}" \
-    bash /tmp/build-acp.sh
+RUN HOME=/tmp bash /tmp/build-acp.sh
 
-# Now create our final image with reduced layers
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-# Notify the SDK/ACP client where claude binary is located
-ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude
-ENV PATH=/usr/local/bin
+ENV CLAUDE_CODE_EXECUTABLE="/usr/local/bin/claude"
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="Claude Code"
+LABEL org.opencontainers.image.description="Claude Code CLI with the Claude Agent ACP adapter."
+LABEL org.opencontainers.image.version="2.1.286"
+LABEL ai.openkaiden.addon.name="claude"
+LABEL ai.openkaiden.addon.category="agents"

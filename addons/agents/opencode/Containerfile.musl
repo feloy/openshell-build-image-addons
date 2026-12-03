@@ -15,23 +15,24 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# docker.io/library/alpine:3.24.2
+# Generated from addons/agents/opencode/build.yaml.
+
 FROM docker.io/library/alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 AS builder
-ARG OPENCODE_VERSION=""
+ENV ADDON_VERSION="2.2.5"
 
 USER root
 RUN apk add --no-cache bash ca-certificates curl libgcc libstdc++
 
 USER 65532
-COPY addons/agents/opencode/install.sh /tmp/install-agent.sh
-RUN bash /tmp/install-agent.sh
+COPY --chmod=0755 ["addons/agents/opencode/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh"]
+RUN mkdir -p /tmp/rootfs/usr/local/lib && cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
-# Copy the runtime libraries needed by the OpenCode binary.
-RUN set -eux; \
-    mkdir -p /tmp/rootfs/usr/local/lib; \
-    cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
-
-# Now create our final image with reduced layers.
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-ENV PATH=/usr/local/bin
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="OpenCode"
+LABEL org.opencontainers.image.description="OpenCode AI coding agent CLI."
+LABEL org.opencontainers.image.version="2.2.5"
+LABEL ai.openkaiden.addon.name="opencode"
+LABEL ai.openkaiden.addon.category="agents"

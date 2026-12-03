@@ -26,9 +26,6 @@ variants:
     extraSteps:
       - RUN mkdir -p /tmp/rootfs/usr/local/lib && cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
-env:
-  OPENCODE_VERSION: "2.2.5"
-
 runtime:
   env:
     PATH: /usr/local/bin

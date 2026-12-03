@@ -18,24 +18,20 @@
 
 set -euo pipefail
 
-# Configure the Git and curl source releases below. Update each version and checksum together.
-readonly DEFAULT_GIT_VERSION="2.56.1"
-readonly DEFAULT_GIT_SHA256="f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+# Configure the Git and curl source settings below.
 readonly GIT_SOURCE_URL="https://www.kernel.org/pub/software/scm/git"
 
+# Update the curl source release and checksum together.
 readonly CURL_SOURCE_VERSION="8.23.0"
 readonly CURL_SOURCE_SHA256="8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5"
 readonly CURL_SOURCE_URL="https://curl.se/download"
 
 # Nothing else to configure below this line.
 export HOME=/tmp
-git_version="${GIT_VERSION:-${DEFAULT_GIT_VERSION}}"
-checksum="${GIT_SHA256:-}"
-if [[ -z "$checksum" && "$git_version" == "$DEFAULT_GIT_VERSION" ]]; then
-    checksum="$DEFAULT_GIT_SHA256"
-fi
+git_version="${ADDON_VERSION:?Set ADDON_VERSION from addon.yaml}"
+checksum="${GIT_SHA256:?Set GIT_SHA256 from build.yaml}"
 if [[ ! "$checksum" =~ ^[[:xdigit:]]{64}$ ]]; then
-    echo "Set GIT_SHA256 to the source archive's SHA-256 checksum when overriding GIT_VERSION" >&2
+    echo "GIT_SHA256 must be the source archive's SHA-256 checksum" >&2
     exit 1
 fi
 

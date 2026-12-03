@@ -15,20 +15,23 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# This stage only downloads files; the packaged binary targets glibc.
-# docker.io/library/alpine:3.24.2
+# Generated from addons/devtools/pnpm/build.yaml.
+
 FROM docker.io/library/alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 AS builder
-ARG PNPM_VERSION=""
-ARG PNPM_SHA256=""
-ARG PNPM_LICENSE_SHA256=""
+ENV ADDON_VERSION="12.21.0"
 
 USER root
 RUN apk add --no-cache bash ca-certificates curl
 
 USER 65532
-COPY addons/devtools/pnpm/install.sh /tmp/install-pnpm.sh
-RUN bash /tmp/install-pnpm.sh glibc
+COPY --chmod=0755 ["addons/devtools/pnpm/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh","glibc"]
 
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-ENV PATH=/usr/local/bin
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="pnpm"
+LABEL org.opencontainers.image.description="pnpm package manager native binary, with a pnpx launcher."
+LABEL org.opencontainers.image.version="12.21.0"
+LABEL ai.openkaiden.addon.name="pnpm"
+LABEL ai.openkaiden.addon.category="devtools"

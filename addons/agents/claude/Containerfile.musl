@@ -15,35 +15,33 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# docker.io/library/alpine:3.24.2
+# Generated from addons/agents/claude/build.yaml.
+
 FROM docker.io/library/alpine@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6 AS builder
-ARG CLAUDE_CODE_VERSION=""
-ARG CLAUDE_AGENT_ACP_VERSION=""
-ARG CLAUDE_AGENT_ACP_SHA=""
+ENV ACP_OUTPUT="claude-agent-acp"
+ENV ADDON_VERSION="2.1.286"
 
 USER root
 RUN apk add --no-cache bash ca-certificates curl git libgcc libstdc++ ripgrep unzip
 COPY scripts/install-bun.sh /tmp/install-bun.sh
 RUN bash /tmp/install-bun.sh
-RUN chown -R 65532:65532 /tmp/.bun
+RUN if [ -f /etc/alpine-release ]; then chown -R 65532:65532 /tmp/.bun; fi
 
 USER 65532
-COPY addons/agents/claude/install.sh /tmp/install-agent.sh
-RUN bash /tmp/install-agent.sh
-
+COPY --chmod=0755 ["addons/agents/claude/install.sh","/tmp/install.sh"]
+RUN ["/tmp/install.sh"]
 COPY scripts/build-acp.sh /tmp/build-acp.sh
-ENV ACP_OUTPUT="claude-agent-acp"
-RUN HOME=/tmp ACP_VERSION="${CLAUDE_AGENT_ACP_VERSION}" ACP_SHA="${CLAUDE_AGENT_ACP_SHA}" \
-    bash /tmp/build-acp.sh
-
-# The compiled ACP adapter needs these libraries on minimal Alpine bases.
+RUN HOME=/tmp bash /tmp/build-acp.sh
 RUN set -eux; \
     mkdir -p /tmp/rootfs/usr/local/lib; \
     cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
-# Now create our final image with reduced layers
 FROM scratch
 COPY --from=builder /tmp/rootfs/ /
-# Notify the SDK/ACP client where claude binary is located
-ENV CLAUDE_CODE_EXECUTABLE=/usr/local/bin/claude
-ENV PATH=/usr/local/bin
+ENV CLAUDE_CODE_EXECUTABLE="/usr/local/bin/claude"
+ENV PATH="/usr/local/bin"
+LABEL org.opencontainers.image.title="Claude Code"
+LABEL org.opencontainers.image.description="Claude Code CLI with the Claude Agent ACP adapter."
+LABEL org.opencontainers.image.version="2.1.286"
+LABEL ai.openkaiden.addon.name="claude"
+LABEL ai.openkaiden.addon.category="agents"

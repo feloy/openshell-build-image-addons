@@ -18,12 +18,11 @@
 
 set -euo pipefail
 
-# Configure the Claude Code release below.
-readonly DEFAULT_CLAUDE_CODE_VERSION="2.1.286"
+# Configure the Claude Code installer URL below.
 readonly CLAUDE_INSTALL_URL="https://claude.ai/install.sh"
 
 # Nothing else to configure below this line.
-claude_code_version="${CLAUDE_CODE_VERSION:-${DEFAULT_CLAUDE_CODE_VERSION}}"
+claude_code_version="${ADDON_VERSION:?Set ADDON_VERSION from addon.yaml}"
 export HOME=/tmp
 
 mkdir -p /tmp/rootfs

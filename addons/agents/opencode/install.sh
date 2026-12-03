@@ -18,12 +18,11 @@
 
 set -euo pipefail
 
-# Configure the OpenCode release below.
-readonly DEFAULT_OPENCODE_VERSION="2.2.5"
+# Configure the OpenCode installer URL below.
 readonly OPENCODE_INSTALL_URL="https://opencode.ai/v2/install"
 
 # Nothing else to configure below this line.
-opencode_version="${OPENCODE_VERSION:-${DEFAULT_OPENCODE_VERSION}}"
+opencode_version="${ADDON_VERSION:?Set ADDON_VERSION from addon.yaml}"
 export HOME=/tmp
 
 mkdir -p /tmp/rootfs

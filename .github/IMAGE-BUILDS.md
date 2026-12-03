@@ -152,26 +152,24 @@ single libc.
 
 The build context is the repository root, so each Containerfile can copy shared
 helpers from `scripts/` and its own installer from
-`addons/<category>/<addon>/`. For example, the Codex Containerfiles use
-`COPY addons/agents/codex/install.sh /tmp/install-agent.sh`. For a new addon,
-place its Containerfiles, installer, and `addon.yaml` under a category. Add
-`test.sh` and check in the generated `inventory.yaml` beside it.
-[Catalog metadata](../README.md#addon-catalog-metadata) · [Inventory generation](#verify-an-addon)
+`addons/<category>/<addon>/`. For a new addon, place its `build.yaml`,
+`addon.yaml`, and installer under a category. Generate the Containerfiles and
+check them in. Add `test.sh` and check in the generated `inventory.yaml` beside
+it.
+[Generate Containerfiles](../CONVENTIONS.md) · [Catalog metadata](../README.md#addon-catalog-metadata) · [Inventory generation](#verify-an-addon)
 
 The presence of `Containerfile.<libc>` declares support for that libc. Variants
 without a Containerfile are skipped with a notice. Each addon builds
 independently, so one failed build does not cancel the others.
 
-To update Claude Code, Codex, OpenCode, Git, GitHub CLI, or pnpm, edit the
-release version and any associated checksums in the configuration block at the
-top of `addons/<category>/<addon>/install.sh`. Update `metadata.version` in the
-addon's `addon.yaml` when changing the packaged version.
+To update an addon release, edit `metadata.version` in the addon's
+`addon.yaml` and update the associated artifact checksums in the recipe or
+installer. Regenerate its Containerfiles.
 
 Bun's release tag and installer URL live in `scripts/install-bun.sh`.
 Each ACP adapter's release tag and expected commit SHA live in
 `scripts/build-acp.sh`, which also constructs its repository URL.
 Claude and Codex select their adapter by name after the agent installer runs.
-The checked-in Containerfiles accept build arguments for one-off ACP version
-and commit SHA overrides.
-Addons sourced from existing images pin their versions and image digests in
-their Containerfiles. Update `metadata.version` alongside those pins.
+For addons sourced from existing images, update the builder image digests in
+`catalog/images.yaml` and the addon's `metadata.version`, then regenerate its
+Containerfiles.
