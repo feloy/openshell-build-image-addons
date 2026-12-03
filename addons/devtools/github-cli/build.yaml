@@ -21,6 +21,6 @@ env:
   GH_VERSION: "2.103.3"
 packages: [bash, ca-certificates, curl]
 
-final:
+runtime:
   env:
     PATH: /usr/local/bin

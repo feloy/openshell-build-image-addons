@@ -22,14 +22,14 @@
         "unevaluatedProperties": false
       }
     },
-    "final": {
+    "runtime": {
       "description": "Optional settings for the scratch stage after copying the builder rootfs.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "instructions": {
-          "description": "Containerfile instructions emitted before the final environment.",
-          "$ref": "#/$defs/instructions"
+        "extraSteps": {
+          "description": "Containerfile instructions emitted before the runtime environment.",
+          "$ref": "#/$defs/extraSteps"
         },
         "env": {
           "$ref": "#/$defs/environment"
@@ -89,13 +89,13 @@
             "type": "string"
           }
         },
-        "instructions": {
+        "extraSteps": {
           "description": "Containerfile instructions emitted after the installer.",
-          "$ref": "#/$defs/instructions"
+          "$ref": "#/$defs/extraSteps"
         }
       }
     },
-    "instructions": {
+    "extraSteps": {
       "description": "Ordered Containerfile instructions, one per item.",
       "type": "array",
       "items": {

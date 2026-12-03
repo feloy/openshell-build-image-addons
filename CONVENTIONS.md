@@ -27,7 +27,7 @@ The sibling `addon.yaml` provides catalog metadata. These conventions specify
 how to generate Containerfiles from the recipe. The repository root is the
 build context for every `COPY`.
 
-Write `instructions` as an ordered list with one Containerfile instruction per
+Write `extraSteps` as an ordered list with one Containerfile instruction per
 item. Keep continuation lines for an instruction in the same item.
 
 ## Builder
@@ -46,13 +46,13 @@ Builder settings are top-level fields in `build.yaml`.
    under `/tmp/rootfs/`. By default it receives zero arguments. Each string in
    `install_args` supplies one literal argument. For example, pnpm's musl
    variant sets `install_args: [musl]`.
-4. After the installer, the CLI emits the top-level `instructions`, then
-   the selected variant's `instructions`. Claude and Codex use the common
-   instructions to copy and run the shared ACP build script. Each addon sets
-   `ACP_OUTPUT` to the name of its adapter. An addon
-   without an installer can populate `/tmp/rootfs/` directly in its instructions.
+4. After the installer, the CLI emits the top-level `extraSteps`, then
+   the selected variant's `extraSteps`. Claude and Codex use the common
+   steps to copy and run the shared ACP build script. Each addon sets
+   `ACP_OUTPUT` to the name of its adapter. An addon without an installer can
+   populate `/tmp/rootfs/` directly in its `extraSteps`.
 
-## Final image
+## Runtime image
 
 The CLI emits these two instructions for every addon.
 
@@ -61,8 +61,8 @@ FROM scratch
 COPY --from=builder /tmp/rootfs/ /
 ```
 
-It then emits `final.instructions` followed by `final.env`. Node 24 uses a
-final-stage `ADD` to include its license. The builder's UID and environment
+It then emits `runtime.extraSteps` followed by `runtime.env`. Node 24 uses an
+`ADD` in this stage to include its license. The builder's UID and environment
 are scoped to the builder stage.
 
 ## Catalog metadata

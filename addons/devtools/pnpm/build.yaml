@@ -28,6 +28,6 @@ variants:
   musl:
     install_args: [musl]
 
-final:
+runtime:
   env:
     PATH: /usr/local/bin

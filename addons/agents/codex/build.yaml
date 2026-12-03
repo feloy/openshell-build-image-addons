@@ -23,7 +23,7 @@ variants:
   musl:
     from: alpine3
     packages: [bash, ca-certificates, curl, git, libgcc, libstdc++, ripgrep, unzip]
-    instructions:
+    extraSteps:
       - RUN cp -P /usr/lib/libstdc++.so.* /usr/lib/libgcc_s.so.* /tmp/rootfs/usr/local/lib/
 
 env:
@@ -33,11 +33,11 @@ env:
 
 tools: [bun]
 
-instructions:
+extraSteps:
   - COPY scripts/build-acp.sh /tmp/build-acp.sh
   - RUN HOME=/tmp bash /tmp/build-acp.sh
 
-final:
+runtime:
   env:
     PATH: /usr/local/bin
     CODEX_PATH: /usr/local/bin/codex

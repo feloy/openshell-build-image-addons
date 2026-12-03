@@ -36,7 +36,7 @@ packages:
   - zlib-dev
   - zlib-static
 
-final:
+runtime:
   env:
     PATH: /usr/local/bin
     GIT_SSL_CAINFO: /usr/local/share/git/ca-certificates.crt
