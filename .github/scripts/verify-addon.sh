@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-annotation=ai.openkaiden.openshell-build-image.libc
+annotation=ai.openkaiden.addon.libc
 registry_image=docker.io/library/registry@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
 script=$(realpath "${BASH_SOURCE[0]}")
 

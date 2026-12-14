@@ -25,7 +25,7 @@ setup() {
   export BUILD_CONTEXT=.
   export VARIANTS_JSON='[{"containerfile":"Containerfile"}]'
   build_index="$BATS_TEST_DIRNAME/../scripts/build-addon-index.sh"
-  libc_annotation=ai.openkaiden.openshell-build-image.libc
+  libc_annotation=ai.openkaiden.addon.libc
 }
 
 # Return the descriptors in a different order from the build calls.

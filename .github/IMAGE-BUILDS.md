@@ -88,10 +88,8 @@ After a successful PR check, a separate workflow publishes the image artifacts t
 `ghcr.io/<owner>/<repository>-<addon>/pr:<head-sha>`, including every architecture
 and libc descriptor and provenance attestations. A preview check on the PR shows
 each image reference.
-The preview publisher accepts either libc annotation key,
-`ai.openkaiden.addon.libc` or `ai.openkaiden.openshell-build-image.libc`. If both
-keys appear on a descriptor, their values must agree. After publishing, the
-workflow compares the libc keys and values on each platform with the source index.
+After publishing, the workflow checks each platform and its
+`ai.openkaiden.addon.libc` values against the source index.
 This also works for fork PRs: the build uploads artifacts with read-only permissions,
 and the publishing workflow copies the images without executing PR code.
 The publishing workflow must exist on the default branch to receive `workflow_run`
@@ -138,7 +136,7 @@ The default configuration builds these descriptors for a libc-specific addon:
 | `linux/amd64` | `musl` | `addons/<category>/<addon>/Containerfile.musl` |
 | `linux/arm64` | `musl` | `addons/<category>/<addon>/Containerfile.musl` |
 
-Each libc-specific descriptor has an `ai.openkaiden.openshell-build-image.libc`
+Each libc-specific descriptor has an `ai.openkaiden.addon.libc`
 annotation on the index entry. Its image contains only that libc's files and its
 own `ENV` settings. A consumer should inspect the index, match both the base image's
 architecture and libc, and use the matching descriptor digest in its generated

@@ -77,15 +77,17 @@ jobs:
         image: ${{ fromJSON(needs.images.outputs.images) }}
     env:
       INDEX_DESCRIPTORS_JQ: |
-        def libc_annotations:
+        def libc:
+          "ai.openkaiden.addon.libc" as $key |
           if has("annotations") and (.annotations | type != "object") then
             error("descriptor annotations must be an object")
+          elif ((.annotations // {}) | has($key)) then
+            .annotations[$key] |
+            if type == "string" and length > 0 then .
+            else error("libc annotation must be a nonempty string") end
           else
-            (.annotations // {}) | with_entries(select(
-              .key == "ai.openkaiden.addon.libc" or
-              .key == "ai.openkaiden.openshell-build-image.libc"))
+            null
           end;
-        def libc_values: [.libc_annotations[]] | unique;
 
         if .mediaType != "application/vnd.oci.image.index.v1+json" or
            (.manifests | type != "array") then
@@ -94,15 +96,14 @@ jobs:
           [.manifests[] | {
             architecture: .platform.architecture,
             os: .platform.os,
-            libc_annotations: libc_annotations
+            libc: libc
           }]
         end |
         if length >= 2 and
-           all(.[]; .os == "linux" and (.architecture == "amd64" or .architecture == "arm64") and
-             (libc_values | length <= 1 and all(.[]; type == "string" and length > 0))) and
-           (all(.[]; .libc_annotations == {}) or all(.[]; .libc_annotations != {})) and
-           (group_by(libc_values) | all(.[]; (map(.architecture) | sort) == ["amd64", "arm64"])) then
-          sort_by(.architecture, libc_values)
+           all(.[]; .os == "linux" and (.architecture == "amd64" or .architecture == "arm64")) and
+           (all(.[]; .libc == null) or all(.[]; .libc != null)) and
+           (group_by(.libc) | all(.[]; (map(.architecture) | sort) == ["amd64", "arm64"])) then
+          sort_by(.architecture, .libc)
         else
           error("expected one linux/amd64 and one linux/arm64 descriptor per libc variant with consistent annotations")
         end

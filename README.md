@@ -24,9 +24,11 @@ This repository builds addon images organized by category under
 tools live in `addons/devtools/`. New categories are discovered automatically.
 Each addon image is an OCI index with a separate image for every supported
 architecture. Addons with libc-specific files also have separate images for each
-libc, identified by the `ai.openkaiden.openshell-build-image.libc` descriptor
+libc, identified by the `ai.openkaiden.addon.libc` descriptor
 annotation. Addons that work with either libc omit that annotation. Each selected
 image contains only its own files and environment settings.
+
+Use `openshell-build-image` v0.15.0 or later with these indexes.
 
 ## Addon catalog metadata
 
@@ -63,7 +65,7 @@ built image. The project pins its verification bases in `catalog/images.yaml`.
 
 ## Inspect the published index
 
-This example uses the Codex image published from `main` under the `next` tag:
+This example uses the Codex image published from `main` under the `next` tag.
 
 ```sh
 ADDON_INDEX=ghcr.io/openkaiden/openshell-build-image-addons-codex:next
@@ -71,7 +73,7 @@ ADDON_INDEX=ghcr.io/openkaiden/openshell-build-image-addons-codex:next
 podman manifest inspect "$ADDON_INDEX" | jq -r '
   .manifests[] |
   [.platform.os + "/" + .platform.architecture,
-   .annotations["ai.openkaiden.openshell-build-image.libc"],
+   .annotations["ai.openkaiden.addon.libc"],
    .digest] | @tsv
 '
 ```
@@ -85,22 +87,21 @@ podman manifest inspect "$ADDON_INDEX" | jq -r \
   [.manifests[] |
     select(.platform.os == "linux" and
            .platform.architecture == $arch and
-           .annotations["ai.openkaiden.openshell-build-image.libc"] == $libc) |
+           .annotations["ai.openkaiden.addon.libc"] == $libc) |
     .digest] |
   if length == 1 then .[0] else error("expected exactly one matching addon image") end
 '
 ```
 
-For the `main` build at commit `7ffc10a`, the result is
-`sha256:037b9b45a992c6825b3c8c210819279bb4ec1e24af92abd95d705efb8abc2c15`.
-Using that descriptor digest selects the image itself, so a build does not need
+Using the returned descriptor digest selects the image itself, so a build does not need
 the other architecture or libc payloads. The `next` tag can move, so inspect it
 again to get the digest for a later build.
 
 ## Copy the selected image into a base image
 
 Create a `Containerfile` with the amd64/glibc base image you want to extend.
-This example uses UBI 10 and the digest above:
+This example uses UBI 10. Replace the example digest with the one returned by
+the query.
 
 ```Dockerfile
 FROM registry.access.redhat.com/ubi10/ubi:latest

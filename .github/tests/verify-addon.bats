@@ -48,11 +48,11 @@ prepare_check() {
   "manifests": [
     {
       "platform": {"os": "linux", "architecture": "amd64"},
-      "annotations": {"ai.openkaiden.openshell-build-image.libc": "$1"}
+      "annotations": {"ai.openkaiden.addon.libc": "$1"}
     },
     {
       "platform": {"os": "linux", "architecture": "arm64"},
-      "annotations": {"ai.openkaiden.openshell-build-image.libc": "$1"}
+      "annotations": {"ai.openkaiden.addon.libc": "$1"}
     },
     {"platform": {"os": "windows", "architecture": "amd64"}}
   ]
@@ -192,11 +192,11 @@ EOF
   "manifests": [
     {
       "platform": {"os": "linux", "architecture": "arm64"},
-      "annotations": {"ai.openkaiden.openshell-build-image.libc": "musl"}
+      "annotations": {"ai.openkaiden.addon.libc": "musl"}
     },
     {
       "platform": {"os": "linux", "architecture": "amd64"},
-      "annotations": {"ai.openkaiden.openshell-build-image.libc": "glibc"}
+      "annotations": {"ai.openkaiden.addon.libc": "glibc"}
     },
     {"platform": {"os": "windows", "architecture": "amd64"}}
   ]

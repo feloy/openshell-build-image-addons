@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-annotation=ai.openkaiden.openshell-build-image.libc
+annotation=ai.openkaiden.addon.libc
 index="${IMAGE_NAME}:next"
 
 jq -e '
