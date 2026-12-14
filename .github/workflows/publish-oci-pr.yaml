@@ -75,6 +75,37 @@ jobs:
       fail-fast: false
       matrix:
         image: ${{ fromJSON(needs.images.outputs.images) }}
+    env:
+      INDEX_DESCRIPTORS_JQ: |
+        def libc_annotations:
+          if has("annotations") and (.annotations | type != "object") then
+            error("descriptor annotations must be an object")
+          else
+            (.annotations // {}) | with_entries(select(
+              .key == "ai.openkaiden.addon.libc" or
+              .key == "ai.openkaiden.openshell-build-image.libc"))
+          end;
+        def libc_values: [.libc_annotations[]] | unique;
+
+        if .mediaType != "application/vnd.oci.image.index.v1+json" or
+           (.manifests | type != "array") then
+          error("expected an OCI image index with a manifests array")
+        else
+          [.manifests[] | {
+            architecture: .platform.architecture,
+            os: .platform.os,
+            libc_annotations: libc_annotations
+          }]
+        end |
+        if length >= 2 and
+           all(.[]; .os == "linux" and (.architecture == "amd64" or .architecture == "arm64") and
+             (libc_values | length <= 1 and all(.[]; type == "string" and length > 0))) and
+           (all(.[]; .libc_annotations == {}) or all(.[]; .libc_annotations != {})) and
+           (group_by(libc_values) | all(.[]; (map(.architecture) | sort) == ["amd64", "arm64"])) then
+          sort_by(.architecture, libc_values)
+        else
+          error("expected one linux/amd64 and one linux/arm64 descriptor per libc variant with consistent annotations")
+        end
     steps:
       # Publish image data only; do not check out or execute PR code here.
       - name: Download PR image
@@ -90,23 +121,8 @@ jobs:
         env:
           OCI_IMAGE: oci:${{ runner.temp }}/pr-image:pr
         run: |
-          skopeo inspect --raw "$OCI_IMAGE" > "${RUNNER_TEMP}/source-index.json"
-          jq -e '
-            .mediaType == "application/vnd.oci.image.index.v1+json" and
-            (.manifests | length >= 2 and
-              all(.[]; .platform.os == "linux" and
-                (.platform.architecture == "amd64" or .platform.architecture == "arm64")) and
-              (all(.[]; (.annotations // {} | has("ai.openkaiden.openshell-build-image.libc") | not)) or
-               all(.[]; .annotations["ai.openkaiden.openshell-build-image.libc"] | type == "string" and length > 0)) and
-              (group_by(.annotations["ai.openkaiden.openshell-build-image.libc"]) |
-                all(.[]; length == 2 and
-                  ([.[].platform.architecture] | sort) == ["amd64", "arm64"])))
-          ' "${RUNNER_TEMP}/source-index.json" >/dev/null
-          jq -S '[.manifests[] |
-            {architecture: .platform.architecture, os: .platform.os,
-             libc: .annotations["ai.openkaiden.openshell-build-image.libc"]}] |
-            sort_by(.architecture, .libc)' \
-            "${RUNNER_TEMP}/source-index.json" > "${RUNNER_TEMP}/source-descriptors.json"
+          skopeo inspect --raw "$OCI_IMAGE" | jq -eS "$INDEX_DESCRIPTORS_JQ" \
+            > "${RUNNER_TEMP}/source-descriptors.json"
 
       - name: Set PR image name
         id: image
@@ -141,12 +157,8 @@ jobs:
           IMAGE_NAME: ${{ steps.image.outputs.name }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          skopeo inspect --raw "docker://${IMAGE_NAME}:${HEAD_SHA}" | jq -S '
-            [.manifests[] |
-              {architecture: .platform.architecture, os: .platform.os,
-               libc: .annotations["ai.openkaiden.openshell-build-image.libc"]}] |
-            sort_by(.architecture, .libc)
-          ' > "${RUNNER_TEMP}/published-descriptors.json"
+          skopeo inspect --raw "docker://${IMAGE_NAME}:${HEAD_SHA}" | jq -eS "$INDEX_DESCRIPTORS_JQ" \
+            > "${RUNNER_TEMP}/published-descriptors.json"
           diff -u "${RUNNER_TEMP}/source-descriptors.json" \
             "${RUNNER_TEMP}/published-descriptors.json"
 

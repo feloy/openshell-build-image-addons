@@ -88,6 +88,10 @@ After a successful PR check, a separate workflow publishes the image artifacts t
 `ghcr.io/<owner>/<repository>-<addon>/pr:<head-sha>`, including every architecture
 and libc descriptor and provenance attestations. A preview check on the PR shows
 each image reference.
+The preview publisher accepts either libc annotation key,
+`ai.openkaiden.addon.libc` or `ai.openkaiden.openshell-build-image.libc`. If both
+keys appear on a descriptor, their values must agree. After publishing, the
+workflow compares the libc keys and values on each platform with the source index.
 This also works for fork PRs: the build uploads artifacts with read-only permissions,
 and the publishing workflow copies the images without executing PR code.
 The publishing workflow must exist on the default branch to receive `workflow_run`
