@@ -1,0 +1,11 @@
+common:
+  /usr/local/bin/uv: null
+  /usr/local/bin/uvx: null
+  /usr/local/share/licenses/uvx/LICENSE-APACHE: null
+  /usr/local/share/licenses/uvx/LICENSE-MIT: null
+  /usr/local/share/openshell-build-image-addons/uvx/Containerfile: null
+variants:
+  amd64-glibc: {}
+  amd64-musl: {}
+  arm64-glibc: {}
+  arm64-musl: {}
